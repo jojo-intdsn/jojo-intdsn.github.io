@@ -1,0 +1,364 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>jojo_intdsn Order Builder</title></head><body>
+<title>jojo_intdsn Order Builder</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one phone-width column, one step at a time, a sticky bar at the bottom with the running total. */
+:root {
+  --bg: #ffffff; --fg: #17181a; --mute: #6a6c70; --line: #e4e3df; --soft: #f4f3ef; --card: #ffffff;
+  --accent: #17181a; --on-accent: #ffffff; --good: #137a43; --wa: #1fa855; --on-wa: #ffffff; --chat: #efe7dd; --bubble: #d9fdd3;
+  --focus: #2a6fdb; --sel: #f0efe9;
+  --f-body: "Inter", "Segoe UI", system-ui, sans-serif; --f-head: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121315; --fg: #ececea; --mute: #9b9da2; --line: #2c2e31; --soft: #1c1d20; --card: #17181b;
+  --accent: #ececea; --on-accent: #121315; --good: #4cc98a; --wa: #25b862; --on-wa: #0d1a12; --chat: #1d2420; --bubble: #1f4a33;
+  --focus: #7fb0ff; --sel: #222428; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121315; --fg: #ececea; --mute: #9b9da2; --line: #2c2e31; --soft: #1c1d20; --card: #17181b;
+  --accent: #ececea; --on-accent: #121315; --good: #4cc98a; --wa: #25b862; --on-wa: #0d1a12; --chat: #1d2420; --bubble: #1f4a33;
+  --focus: #7fb0ff; --sel: #222428; color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.4;
+       padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 560px; margin: 0 auto; padding-block: 12px 120px; }
+h1, h2, .price, .tot b { font-family: var(--f-head); }
+h1 { font-size: 26px; line-height: 1.1; margin: 6px 0 4px; text-wrap: balance; }
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 18px 0 8px; font-family: var(--f-body); font-weight: 700; }
+.sub { color: var(--mute); margin: 0 0 6px; font-size: 13.5px; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.top { display: flex; justify-content: space-between; align-items: baseline; padding-top: 4px; }
+.top b { font-size: 15px; } .top span { color: var(--mute); font-size: 12.5px; }
+.prog { display: flex; gap: 5px; margin: 8px 0 10px; } .prog i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+.prog i.on { background: var(--accent); }
+.tiles { display: grid; gap: 10px; }
+.tile { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line);
+        border-radius: 14px; padding: 6px 12px 6px 6px; cursor: pointer; }
+.tile img { width: 108px; height: auto; background: #fff; border-radius: 10px; flex: none; display: block; }
+.tile .tt { flex: 1; min-width: 0; } .tile b { display: block; font-size: 17px; } .tile span { color: var(--mute); font-size: 13px; display: block; }
+.tile em { font-style: normal; font-weight: 700; } .tile .go { font-size: 24px; color: var(--mute); }
+.more { text-align: center; color: var(--mute); font-size: 13px; }
+.tier { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px; }
+.tier span { background: var(--accent); color: var(--on-accent); font-weight: 700; border-radius: 13px; padding: 2px 11px; font-family: var(--f-head); }
+.tier i { flex: 1; height: 1px; background: var(--line); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 10px; }
+.card { display: block; width: 100%; min-width: 0; background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; cursor: pointer; padding: 0; text-align: left; }
+/* 25 Nov: every design photo has the same shape (padded before the watermark), so each one fills the card width
+   and the Instagram strip lines up edge to edge on every card */
+.card .ph { display: block; background: #fff; line-height: 0; }
+.card .ph img { width: 100%; max-width: 100%; height: auto; display: block; }
+.card .ph2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; align-items: end; line-height: 1.2; }
+.card .ph2 figure { margin: 0; display: flex; flex-direction: column; min-width: 0; }
+.card .ph2 img { width: 100%; height: auto; display: block; }
+.card .ph2 figcaption { font-size: 10.5px; color: #6a6c70; line-height: 1; padding: 3px 0 4px; text-align: center; }
+.card .nm small { display: block; font-weight: 400; font-size: 11px; color: var(--mute); }
+.card .cap { display: flex; align-items: center; gap: 7px; padding: 8px 9px; background: var(--soft); }
+.card .nm { flex: 1; font-weight: 600; font-size: 13px; min-width: 0; } .price { font-weight: 700; font-size: 15px; }
+.card[aria-pressed="true"], .opt.on, .chip.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.mark { flex: none; width: 17px; height: 17px; border: 1.8px solid var(--mute); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+.mark.box { border-radius: 5px; }
+.on .mark, [aria-pressed="true"] .mark { border-color: var(--accent); background: var(--accent); }
+.on .mark::after, [aria-pressed="true"] .mark::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--on-accent); }
+.on .mark.box::after { border-radius: 1px; width: 8px; height: 8px; }
+.opt { background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 11px 12px 12px; margin-bottom: 10px; cursor: pointer; width: 100%; text-align: left; display: block; }
+.opt[disabled] { opacity: .45; cursor: not-allowed; }
+.oh { display: flex; align-items: center; gap: 8px; } .oh b { flex: 1; font-size: 15.5px; }
+.oh em { font-style: normal; font-weight: 700; font-family: var(--f-head); } .oh em.free { color: var(--good); }
+.opt p { margin: 4px 0 0; color: var(--mute); font-size: 13.5px; }
+.opt img { display: block; margin: 9px auto 0; max-width: 100%; max-height: 300px; border-radius: 8px; background: #fff; }
+.opt .picfor { display: block; font-size: 12px; color: var(--mute); margin-top: 8px; }
+.why { font-size: 12.5px; color: var(--mute); margin-top: 6px; }
+.ticks { list-style: none; padding: 0; margin: 6px 0 0; } .ticks li { padding-left: 20px; position: relative; font-size: 13px; font-weight: 600; }
+.ticks li::before { content: "\2713"; position: absolute; left: 2px; color: var(--good); }
+.chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.chip { background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 9px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.chip b { font-family: var(--f-head); }
+.note { background: var(--soft); border-radius: 12px; padding: 9px 12px; font-size: 13px; color: var(--mute); margin: 10px 0 0; }
+.note img { display: block; margin-top: 8px; border-radius: 8px; background: #fff; }
+.field { margin-bottom: 14px; } .field label { display: block; font-weight: 700; } .field small { color: var(--mute); font-weight: 400; }
+.field p { margin: 2px 0 6px; color: var(--mute); font-size: 13px; }
+.field input, .field textarea { width: 100%; font: inherit; color: var(--fg); background: var(--card); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.field textarea { min-height: 70px; resize: vertical; }
+.rec { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+.rl { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-variant-numeric: tabular-nums; }
+.rl span:first-child { min-width: 0; }
+.rt { display: flex; justify-content: space-between; border-top: 1.5px solid var(--fg); margin-top: 6px; padding-top: 8px; font-size: 17px; }
+.rt b { font-family: var(--f-head); font-size: 22px; }
+.chat { background: var(--chat); border-radius: 14px; padding: 12px; margin-top: 12px; }
+.bubble { background: var(--bubble); border-radius: 12px 12px 3px 12px; padding: 10px 12px; margin-left: 28px; white-space: pre-wrap; font-size: 14px; overflow-wrap: anywhere; }
+.send { display: block; text-align: center; text-decoration: none; background: var(--wa); color: var(--on-wa); font-weight: 700; font-size: 16px;
+        border-radius: 26px; padding: 13px; margin-top: 12px; }
+.ghost { display: block; width: 100%; background: none; border: 1.5px solid var(--line); border-radius: 26px; padding: 11px; margin-top: 8px; cursor: pointer; font-weight: 600; }
+.small { color: var(--mute); font-size: 12.5px; margin-top: 8px; }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); z-index: 5;
+       padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.bar .in { max-width: 560px; margin: 0 auto; display: flex; align-items: center; gap: 10px; }
+.tot { flex: 1; min-width: 0; } .tot span { display: block; color: var(--mute); font-size: 12px; } .tot b { font-size: 21px; }
+.back { background: none; border: 1.5px solid var(--line); border-radius: 22px; padding: 9px 14px; cursor: pointer; }
+.next { background: var(--accent); color: var(--on-accent); border: 0; border-radius: 22px; padding: 10px 18px; font-weight: 700; cursor: pointer; }
+.next[disabled] { opacity: .4; cursor: not-allowed; }
+.inc { background: var(--soft); border-radius: 14px; padding: 12px 14px; margin-top: 14px; }
+.inc p { margin: 8px 0 0; font-size: 13px; } .inc .ticks li { font-weight: 400; }
+.proto { font-size: 12px; color: var(--mute); border: 1px dashed var(--line); border-radius: 10px; padding: 6px 10px; margin-top: 8px; }
+@media (prefers-reduced-motion: no-preference) { .view { animation: in .18s ease-out; } @keyframes in { from { opacity: .4; transform: translateY(4px); } to { opacity: 1; transform: none; } } }
+</style>
+
+<div class="wrap">
+  <div class="top"><b>jojo_intdsn</b><span id="stepname">Step 1 of 5</span></div>
+  <div class="prog" id="prog"></div>
+  <div id="view" class="view"></div>
+</div>
+<div class="bar"><div class="in">
+  <button class="back" id="back" type="button">Back</button>
+  <div class="tot"><span id="totlabel">Total so far</span><b id="total">$0</b></div>
+  <button class="next" id="next" type="button">Next</button>
+</div></div>
+
+<script>
+const DATA = {"cats": [{"id": "walls", "name": "Walls", "one": "wall", "unit": "sized to your wall", "from": 90, "customFrom": 180, "incl": 0, "inclOpt": null, "gapsDefault": [], "tile": "img/tile_walls.jpg", "width": true, "groups": [{"head": "Assembly &middot; pick one", "options": [{"id": "pins", "kind": "pick", "name": "Pins", "plain": "Pins", "add": 0, "text": "Each slat's pin pushes into a hole in the back panel and is glued. Permanent.", "ticks": [], "imgs": ["img/asm_walls_pins.jpg", "img/asm_walls_pins_2.jpg"]}, {"id": "hooks", "kind": "pick", "name": "Hooks", "plain": "Hooks", "add": 20, "text": "Each slat hooks into a slot in the back panel: push in, let it drop, it locks. No glue, lifts off any time.", "ticks": [], "imgs": ["img/asm_walls_hooks.jpg", "img/asm_walls_hooks_2.jpg"]}, {"id": "tabs", "kind": "pick", "name": "Spine &middot; tabs", "plain": "Spine · tabs", "add": 20, "text": "No back panel. Each slat's tab goes through a slot in a rail screwed to your wall.", "ticks": [], "imgs": ["img/asm_walls_tabs.jpg", "img/asm_walls_tabs_2.jpg"]}, {"id": "comb", "kind": "pick", "name": "Spine &middot; comb", "plain": "Spine · comb", "add": 20, "text": "No back panel. Each slat's notch slides onto a comb rail screwed to your wall.", "ticks": [], "imgs": ["img/asm_walls_comb.jpg", "img/asm_walls_comb_2.jpg"]}, {"id": "insidehook", "kind": "pick", "name": "Spine &middot; inside hook", "plain": "Spine · inside hook", "add": 20, "text": "No back panel. A pocket inside each slat hooks over a rail on your wall: lift, push, drop. Lifts off any time.", "ticks": [], "imgs": ["img/asm_walls_insidehook.jpg", "img/asm_walls_insidehook_2.jpg"]}]}, {"head": "Add-on", "options": [{"id": "split", "kind": "add", "name": "Split slats", "plain": "Split slats", "add": 20, "text": "For walls taller than your sheet. Each tall slat comes in two or more shorter pieces, each piece with its own joint. Works with every assembly; the pictures show the one you picked.", "ticks": ["Less wood cost", "Easier assembly", "Tall walls from small sheets"], "imgsBy": {"pins": ["img/asm_walls_split__pins.jpg", "img/asm_walls_split__pins_2.jpg"], "hooks": ["img/asm_walls_split__hooks.jpg", "img/asm_walls_split__hooks_2.jpg"], "tabs": ["img/asm_walls_split__tabs.jpg"], "comb": ["img/asm_walls_split__comb.jpg"], "insidehook": ["img/asm_walls_split__insidehook.jpg"]}, "imgs": []}]}, {"head": "Sides &middot; pick one", "options": [{"id": "closed", "kind": "alt", "name": "Closed", "plain": "Closed", "add": 0, "text": "The back panel or the rails reach a little past the 2 outer slats, so every slot is a closed hole.", "ticks": [], "imgs": []}, {"id": "open", "kind": "alt", "name": "Open", "plain": "Open", "add": 0, "text": "The back panel or the rails stop flush with the 2 outer slats: nothing shows past the design. The 2 end slats sit in open notches, so glue them.", "ticks": [], "imgs": []}], "alt": "sides", "altLabel": "Sides"}], "size": null, "screws": {"picks": ["hooks", "tabs", "comb", "insidehook"], "text": "The screws that hold it to your wall. They go between the slats, so they must be thinner than the gap between them.", "ph": "5 mm unless you want another", "dflt": "5 mm"}, "notes": [{"text": "Spine rails longer than your sheet come in pieces: included."}], "designs": [{"n": 3, "p": 90, "label": "Wall 3", "img": "img/walls_3.jpg", "lam": false}, {"n": 4, "p": 90, "label": "Wall 4", "img": "img/walls_4.jpg", "lam": false}, {"n": 6, "p": 90, "label": "Wall 6", "img": "img/walls_6.jpg", "lam": false}, {"n": 11, "p": 90, "label": "Wall 11", "img": "img/walls_11.jpg", "lam": false}, {"n": 1, "p": 120, "label": "Wall 1", "img": "img/walls_1.jpg", "lam": false}, {"n": 2, "p": 120, "label": "Wall 2", "img": "img/walls_2.jpg", "lam": false}, {"n": 5, "p": 120, "label": "Wall 5", "img": "img/walls_5.jpg", "lam": false}, {"n": 7, "p": 120, "label": "Wall 7", "img": "img/walls_7.jpg", "lam": false}, {"n": 13, "p": 120, "label": "Wall 13", "img": "img/walls_13.jpg", "lam": false}, {"n": 8, "p": 150, "label": "Wall 8", "img": "img/walls_8.jpg", "lam": false}, {"n": 9, "p": 150, "label": "Wall 9", "img": "img/walls_9.jpg", "lam": false}, {"n": 10, "p": 150, "label": "Wall 10", "img": "img/walls_10.jpg", "lam": false}, {"n": 12, "p": 150, "label": "Wall 12", "img": "img/walls_12.jpg", "lam": false}]}, {"id": "walldecs", "name": "Wall decorations", "one": "wall decoration", "unit": "sized to your wall", "from": 100, "customFrom": 200, "incl": 0, "inclOpt": null, "gapsDefault": [], "tile": "img/tile_walldecs.jpg", "width": false, "groups": [{"head": "Round designs (4, 5, 7, 8, 9, 11)", "options": [{"id": "radial", "kind": "pick", "name": "Pins", "plain": "Pins", "add": 0, "text": "Each slat's tab goes through a slot in a round back plate and is glued. The slots take turns, one near the centre, the next near the edge.", "ticks": [], "imgs": ["img/asm_walldecs_radial.jpg", "img/asm_walldecs_radial_2.jpg"]}], "designs": [4, 5, 7, 8, 9, 11]}, {"head": "Straight designs (1, 2, 3, 6, 10) &middot; pick one", "options": [{"id": "pins", "kind": "pick", "name": "Pins", "plain": "Pins", "add": 0, "text": "Each slat's pin pushes into a hole in the back panel and is glued. Permanent.", "ticks": [], "imgs": ["img/asm_walldecs_pins.jpg", "img/asm_walldecs_pins_2.jpg"]}, {"id": "hooks", "kind": "pick", "name": "Hooks", "plain": "Hooks", "add": 20, "text": "Each slat hooks into a slot in the back panel: push in, let it drop, it locks. No glue, lifts off any time.", "ticks": [], "imgs": ["img/asm_walldecs_hooks.jpg", "img/asm_walldecs_hooks_2.jpg"]}], "designs": [1, 2, 3, 6, 10]}, {"head": "Straight designs &middot; add-on", "options": [{"id": "split", "kind": "add", "name": "Split slats", "plain": "Split slats", "add": 20, "text": "For a wall decoration taller than your sheet. Each tall slat comes in two or more shorter pieces, each piece with its own joint. Works with pins or hooks; the pictures show it on a wall.", "ticks": ["Tall pieces from small sheets"], "imgsBy": {"pins": ["img/asm_walldecs_split__pins.jpg", "img/asm_walldecs_split__pins_2.jpg"], "hooks": ["img/asm_walldecs_split__hooks.jpg", "img/asm_walldecs_split__hooks_2.jpg"]}, "imgs": [], "needs": ["pins", "hooks"], "needsText": "Split slats are for the straight designs (pins or hooks)."}], "designs": [1, 2, 3, 6, 10]}], "size": {"head": "Your wall decoration's size (its longest side)", "opts": [{"id": "s25", "label": "Up to 2.5 m", "add": 0}, {"id": "s4", "label": "2.5 to 4 m", "add": 25}, {"id": "s9", "label": "Over 4 m", "add": 50}]}, "screws": {"picks": ["hooks"], "text": "The screws that hold it to your wall. They go between the slats, so they must be thinner than the gap between them.", "ph": "5 mm unless you want another", "dflt": "5 mm"}, "notes": [{"text": "Size = the longest side, width or height."}, {"text": "A back panel wider than your sheet comes in pieces: included."}], "designs": [{"n": 1, "p": 100, "label": "Wall decoration 1", "img": "img/walldecs_1.jpg", "lam": false}, {"n": 3, "p": 100, "label": "Wall decoration 3", "img": "img/walldecs_3.jpg", "lam": false}, {"n": 6, "p": 100, "label": "Wall decoration 6", "img": "img/walldecs_6.jpg", "lam": false}, {"n": 2, "p": 120, "label": "Wall decoration 2", "img": "img/walldecs_2.jpg", "lam": false}, {"n": 4, "p": 120, "label": "Wall decoration 4", "img": "img/walldecs_4.jpg", "lam": false}, {"n": 11, "p": 120, "label": "Wall decoration 11", "img": "img/walldecs_11.jpg", "lam": false}, {"n": 5, "p": 140, "label": "Wall decoration 5", "img": "img/walldecs_5.jpg", "lam": false}, {"n": 7, "p": 140, "label": "Wall decoration 7", "img": "img/walldecs_7.jpg", "lam": false}, {"n": 8, "p": 140, "label": "Wall decoration 8", "img": "img/walldecs_8.jpg", "lam": false}, {"n": 9, "p": 140, "label": "Wall decoration 9", "img": "img/walldecs_9.jpg", "lam": false}, {"n": 10, "p": 140, "label": "Wall decoration 10", "img": "img/walldecs_10.jpg", "lam": false}]}, {"id": "chairs", "name": "Chairs", "one": "chair", "unit": "sized to you", "from": 80, "customFrom": 160, "incl": 0, "inclOpt": null, "gapsDefault": [], "tile": "img/tile_chairs.jpg", "width": false, "groups": [{"head": "Assembly &middot; pick one", "options": [{"id": "tubes", "kind": "pick", "name": "Tubes", "plain": "Tubes", "add": 0, "text": "Slats slide onto 2 tubes. No glue, flat-pack, the cheapest build. The shape may be eased a little so the tubes pass through every slat.", "ticks": [], "imgs": ["img/asm_chairs_tubes.jpg"]}, {"id": "standard", "kind": "pick", "name": "Standard lamination", "plain": "Standard lamination", "add": 20, "text": "Slats glued together: wooden pins line each slat up, hidden screws pull it tight. Permanent. The pin ends show on the 2 outer faces, sanded flush.", "ticks": [], "imgs": ["img/asm_chairs_standard.jpg", "img/asm_chairs_standard_2.jpg"]}, {"id": "blind", "kind": "pick", "name": "Blind-hole lamination", "plain": "Blind-hole lamination", "add": 40, "text": "The same glued build, but the outer slats get blind holes: no hole shows anywhere.", "ticks": [], "imgs": ["img/asm_chairs_blind.jpg", "img/asm_chairs_blind_2.jpg"]}]}, {"head": "Add-on", "options": [{"id": "split", "kind": "add", "name": "Split slats", "plain": "Split slats", "add": 20, "text": "With either lamination. Each slat is cut into pieces that lock together with a puzzle seam.", "ticks": ["Much less plywood", "Fits smaller sheets"], "imgs": ["img/asm_chairs_split.jpg", "img/asm_chairs_split_2.jpg"], "needs": ["standard", "blind"], "needsText": "Split slats need a lamination."}]}], "size": null, "screws": {"picks": ["standard", "blind"], "text": "The hidden screws that pull the slats together. Leave it empty and I'll pick them for your plywood (4 mm screws for 18 mm).", "ph": "e.g. 4 mm", "dflt": "you pick them"}, "notes": [{"text": "Chairs 2L, 3, 4L, 6L, 7, 8 and 9L come laminated only: standard lamination is already in their price, blind holes +$20."}, {"text": "2L, 4L, 6L and 9L are the curvier shapes of chairs 2, 4, 6 and 9: laminated slats can curve more than slats on tubes."}], "designs": [{"n": 2, "p": 80, "label": "Chair 2", "img": "img/chairs_2.jpg", "lam": false}, {"n": 5, "p": 80, "label": "Chair 5", "img": "img/chairs_5.jpg", "lam": false}, {"n": 1, "p": 100, "label": "Chair 1", "img": "img/chairs_1.jpg", "lam": false}, {"n": "2L", "p": 100, "label": "Chair 2L", "img": "img/chairs_2L.jpg", "lam": true}, {"n": 4, "p": 100, "label": "Chair 4", "img": "img/chairs_4.jpg", "lam": false}, {"n": 6, "p": 100, "label": "Chair 6", "img": "img/chairs_6.jpg", "lam": false}, {"n": "4L", "p": 120, "label": "Chair 4L", "img": "img/chairs_4L.jpg", "lam": true}, {"n": "6L", "p": 120, "label": "Chair 6L", "img": "img/chairs_6L.jpg", "lam": true}, {"n": 8, "p": 120, "label": "Chair 8", "img": "img/chairs_8.jpg", "lam": true}, {"n": 9, "p": 120, "label": "Chair 9", "img": "img/chairs_9.jpg", "lam": false}, {"n": 3, "p": 140, "label": "Chair 3", "img": "img/chairs_3.jpg", "lam": true}, {"n": 7, "p": 140, "label": "Chair 7", "img": "img/chairs_7.jpg", "lam": true}, {"n": "9L", "p": 140, "label": "Chair 9L", "img": "img/chairs_9L.jpg", "lam": true}]}, {"id": "tables", "name": "Tables", "one": "table", "unit": "sized to you", "from": 80, "customFrom": 160, "incl": 0, "inclOpt": null, "gapsDefault": [2], "tile": "img/tile_tables.jpg", "width": false, "groups": [{"head": "Assembly &middot; pick one", "options": [{"id": "tubes", "kind": "pick", "name": "Tubes", "plain": "Tubes", "add": 0, "text": "Slats slide onto 2 tubes. No glue, flat-pack, the cheapest build. The shape may be eased a little so the tubes pass through every slat.", "ticks": [], "imgs": ["img/asm_tables_tubes.jpg"]}, {"id": "standard", "kind": "pick", "name": "Standard lamination", "plain": "Standard lamination", "add": 20, "text": "Slats glued together: wooden pins line each slat up, hidden screws pull it tight. Permanent. The pin ends show on the 2 outer faces, sanded flush.", "ticks": [], "imgs": ["img/asm_tables_standard.jpg", "img/asm_tables_standard_2.jpg"]}, {"id": "blind", "kind": "pick", "name": "Blind-hole lamination", "plain": "Blind-hole lamination", "add": 40, "text": "The same glued build, but the outer slats get blind holes: no hole shows anywhere. The 2nd picture is cut open through a pin: it stops inside the outer slat.", "ticks": [], "imgs": ["img/asm_tables_blind.jpg", "img/asm_tables_blind_2.jpg"]}]}, {"head": "Add-on", "options": [{"id": "split", "kind": "add", "name": "Split slats", "plain": "Split slats", "add": 20, "text": "With either lamination. Each slat is cut into pieces that lock together with a puzzle seam. The 2nd picture: slats spread out, their pieces pulled a little apart.", "ticks": ["Much less plywood", "Fits smaller sheets"], "imgs": ["img/asm_tables_split.jpg", "img/asm_tables_split_2.jpg"], "needs": ["standard", "blind"], "needsText": "Split slats need a lamination.", "notAlt": "gaps", "notAltText": "Split slats don't come with gaps: pick No gaps first."}]}, {"head": "Slats &middot; pick one", "options": [{"id": "nogaps", "kind": "alt", "name": "No gaps", "plain": "No gaps", "add": 0, "text": "The slats sit tight against each other.", "ticks": [], "imgs": ["img/asm_tables_nogaps.jpg"]}, {"id": "gaps", "kind": "alt", "name": "With gaps", "plain": "With gaps", "add": 0, "text": "A gap between every two slats, held by spacers. Comes with tubes or standard lamination, same price.", "ticks": [], "imgs": ["img/asm_tables_gaps.jpg", "img/asm_tables_gaps_2.jpg"], "needs": ["tubes", "standard"], "needsText": "Gaps come with tubes or standard lamination.", "notAdd": "split", "notAddText": "Gaps don't come with split slats: untick Split slats first."}], "alt": "slats", "altLabel": "Slats"}], "size": null, "screws": {"picks": ["standard", "blind"], "text": "The hidden screws that pull the slats together. Leave it empty and I'll pick them for your plywood (4 mm screws for 18 mm).", "ph": "e.g. 4 mm", "dflt": "you pick them"}, "notes": [{"text": "Table 2 is drawn with gaps; every table can come with or without them."}], "designs": [{"n": 1, "p": 80, "label": "Table 1", "img": "img/tables_1.jpg", "lam": false}, {"n": 3, "p": 80, "label": "Table 3", "img": "img/tables_3.jpg", "lam": false}, {"n": 2, "p": 100, "label": "Table 2", "img": "img/tables_2.jpg", "lam": false}, {"n": 5, "p": 100, "label": "Table 5", "img": "img/tables_5.jpg", "lam": false}, {"n": 4, "p": 120, "label": "Table 4", "img": "img/tables_4.jpg", "lam": false}]}, {"id": "shelves", "name": "Shelves", "one": "shelf", "unit": "sized to your wall", "from": 110, "customFrom": 200, "incl": 20, "inclOpt": "insidehook", "gapsDefault": [], "tile": "img/tile_shelves.jpg", "width": false, "groups": [{"head": "Assembly", "options": [{"id": "insidehook", "kind": "pick", "name": "Inside hook (spine)", "plain": "Inside hook (spine)", "add": 20, "text": "A pocket inside each slat hooks over a rail screwed to your wall: lift, push, drop. Lifts off any time.", "ticks": [], "imgs": ["img/asm_shelves_insidehook.jpg", "img/asm_shelves_insidehook_2.jpg"]}]}], "size": null, "screws": {"picks": ["insidehook"], "text": "The screws that hold it to your wall. They go between the slats, so they must be thinner than the gap between them.", "ph": "5 mm unless you want another", "dflt": "5 mm"}, "notes": [{"text": "The inside hook is in every shelf's price."}, {"text": "Rails longer than your sheet come in pieces: included."}], "designs": [{"n": 7, "p": 110, "label": "Shelf 7", "img": "img/shelves_7.jpg", "lam": false}, {"n": 8, "p": 110, "label": "Shelf 8", "img": "img/shelves_8.jpg", "lam": false}, {"n": 10, "p": 110, "label": "Shelf 10", "img": "img/shelves_10.jpg", "lam": false}, {"n": 1, "p": 125, "label": "Shelf 1", "img": "img/shelves_1.jpg", "lam": false}, {"n": 2, "p": 125, "label": "Shelf 2", "img": "img/shelves_2.jpg", "lam": false}, {"n": 4, "p": 125, "label": "Shelf 4", "img": "img/shelves_4.jpg", "lam": false}, {"n": 6, "p": 125, "label": "Shelf 6", "img": "img/shelves_6.jpg", "lam": false}, {"n": 3, "p": 140, "label": "Shelf 3", "img": "img/shelves_3.jpg", "lam": false}, {"n": 5, "p": 140, "label": "Shelf 5", "img": "img/shelves_5.jpg", "lam": false}, {"n": 9, "p": 140, "label": "Shelf 9", "img": "img/shelves_9.jpg", "lam": false}, {"n": 11, "p": 140, "label": "Shelf 11", "img": "img/shelves_11.jpg", "lam": false}]}], "width": [{"id": "w5", "label": "Up to 5 m", "add": 0}, {"id": "w8", "label": "5 to 8 m", "add": 50}, {"id": "w9", "label": "Over 8 m", "add": 100}], "extras": "Also: counters from $150 &middot; desks quoted per job", "included": "<div class=\"inc\"><b>Every design comes with</b><ul class=\"ticks\"><li>Size and thickness made for you, tolerance built in</li><li>Adjusted to your router bit</li><li>DXF file: numbered pieces, nested on your sheet size</li><li>PDF file: review and assembly guide</li><li>The right to make and sell it as many times as you like (I keep selling it too)</li></ul><p><b>Another size</b> of a design you already bought: the design at half price, assembly and size as usual.</p><p><b>Exclusive deals:</b> a design, from the catalog or custom, that only you can make and sell in your country or region; I stop selling it there. For catalog designs it can also be a lower price upfront plus a fixed amount per piece you sell. Priced per deal: let's talk on WhatsApp.</p></div>", "calipers": "Measure it with calipers in 4 corners: sheets are rarely their exact thickness.", "lamCredit": 20};
+// Your WhatsApp number with country code, digits only (e.g. "963912345678"). Empty = WhatsApp asks which chat.
+const WA_NUMBER = "963964934067";
+const STEPS = ["Category", "Design", "Assembly", "Details", "Send"];
+const S = { step: 0, cat: null, design: null, pick: null, adds: [], alt: {}, width: "w5", size: null, details: {} };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const cat = () => DATA.cats.find((c) => c.id === S.cat);
+const money = (n) => "$" + n.toLocaleString("en-US");
+const plus = (n) => (n === 0 ? "included" : "+$" + n);
+// wall decorations: the size chip picked (by the longest side), the first one until a pick
+const sizeOf = (c) => (c && c.size ? (c.size.opts.find((x) => x.id === S.size) || c.size.opts[0]) : null);
+// the screw question, only when the assembly picked has screws
+const screwInfo = () => { const c = cat(); return c && c.screws && c.screws.picks.includes(S.pick) ? c.screws : null; };
+
+function groupsFor(c) {
+  // wall decorations: round designs only get the round group, straight designs the straight group
+  if (!c || !c.groups) return [];
+  let gs = c.groups;
+  if (c.id === "walldecs" && S.design) {
+    gs = gs.filter((g) => !g.designs || g.designs.includes(S.design.n));
+  }
+  // lamination-only designs (chairs 3, 7, 8): no tubes
+  if (S.design && S.design.lam) {
+    gs = gs.map((g) => ({ ...g, options: g.options.filter((o) => o.id !== "tubes") }));
+  }
+  return gs;
+}
+// lamination-only designs already include standard lamination in their price; shelves the inside hook
+function addOf(o) {
+  const c = cat();
+  if (S.design && S.design.lam && (o.id === "standard" || o.id === "blind")) return o.add - DATA.lamCredit;
+  if (c && c.incl && o.id === c.inclOpt) return o.add - c.incl;
+  return o.add;
+}
+function allOpts(c) { return groupsFor(c).flatMap((g) => g.options); }
+// null = the option can be picked; otherwise the reason it's greyed out (needs a pick / can't go with another choice)
+function why(o) {
+  if (o.needs && !(S.pick && o.needs.includes(S.pick))) return o.needsText;
+  if (o.notAdd && S.adds.includes(o.notAdd)) return o.notAddText;
+  if (o.notAlt && Object.values(S.alt).includes(o.notAlt)) return o.notAltText;
+  return null;
+}
+function addAllowed(o) { return !why(o); }
+// a pick-one group of its own (tables: gaps): the choice, or the first one that's allowed
+function altValue(g) {
+  const o = g.options.find((x) => x.id === S.alt[g.alt]);
+  if (o && !why(o)) return o.id;
+  return (g.options.find((x) => !why(x)) || g.options[0]).id;
+}
+// after the design or the assembly changes: drop choices the new pick doesn't allow (no dead ends)
+function normalize() {
+  const c = cat(); if (!c) return;
+  for (const g of groupsFor(c)) {
+    if (!g.alt) continue;
+    const o = g.options.find((x) => x.id === S.alt[g.alt]);
+    if (!o || (o.needs && !o.needs.includes(S.pick))) S.alt[g.alt] = g.options[0].id;
+  }
+  S.adds = S.adds.filter((a) => { const o = allOpts(c).find((x) => x.id === a); return o && !(o.needs && !o.needs.includes(S.pick)); });
+}
+function total() {
+  const c = cat(); if (!c || !S.design) return 0;
+  let t = S.design.p;
+  const opts = allOpts(c);
+  const p = opts.find((o) => o.id === S.pick); if (p) t += addOf(p);
+  for (const a of S.adds) { const o = opts.find((x) => x.id === a); if (o && addAllowed(o)) t += addOf(o); }
+  for (const g of groupsFor(c)) if (g.alt) { const o = g.options.find((x) => x.id === altValue(g)); if (o) t += addOf(o); }
+  if (c.width) { const w = DATA.width.find((x) => x.id === S.width); if (w) t += w.add; }
+  if (c.size) t += sizeOf(c).add;
+  return t;
+}
+function canNext() {
+  if (S.step === 0) return !!S.cat;
+  if (S.step === 1) return !!S.design;
+  if (S.step === 2) return !!S.pick;
+  return true;
+}
+
+function render() {
+  $("prog").innerHTML = STEPS.map((_, i) => `<i class="${i <= S.step ? "on" : ""}"></i>`).join("");
+  $("stepname").textContent = `Step ${S.step + 1} of 5 · ${STEPS[S.step]}`;
+  $("total").textContent = money(total());
+  $("totlabel").textContent = S.step === 4 ? "Total" : "Total so far";
+  $("back").hidden = S.step === 0;
+  $("next").hidden = S.step === 4;
+  $("next").disabled = !canNext();
+  $("next").textContent = ["Pick a design", "Pick the assembly", "Your details", "Review & send", ""][S.step];
+  const v = $("view");
+  v.innerHTML = [viewCats, viewDesigns, viewAssembly, viewDetails, viewSend][S.step]();
+  v.classList.remove("view"); void v.offsetWidth; v.classList.add("view");
+  wire();
+}
+
+function viewCats() {
+  return `<h1>Build your order</h1>
+  <p class="sub">Parametric CNC designs, cut from flat plywood on a standard 3-axis router. Prices in USD, per design.</p>
+  <h2>What are you looking for?</h2>
+  <div class="tiles">${DATA.cats.map((c) => `<button class="tile" type="button" data-cat="${c.id}">
+    <img src="${c.tile}" alt=""><span class="tt"><b>${c.name}</b><span>${c.designs.length} designs</span><em>from ${money(c.from)}</em></span><span class="go">›</span></button>`).join("")}</div>
+  <p class="more">${DATA.extras}</p>
+  ${DATA.included}`;
+}
+
+function viewDesigns() {
+  const c = cat();
+  const tiers = [...new Set(c.designs.map((d) => d.p))];
+  return `<h1>${c.name}</h1><p class="sub">${c.designs.length} designs · price per design, ${c.unit}</p>
+  ${tiers.map((p) => `<div class="tier"><span>${money(p)}</span><i></i></div><div class="grid">${c.designs.filter((d) => d.p === p).map((d) =>
+    `<button class="card" type="button" data-design="${d.n}" aria-pressed="${S.design && S.design.n === d.n}">
+      ${d.img2 ? `<span class="ph ph2"><figure><img src="${d.img}" alt="${esc(d.label)}, tube version" loading="lazy"><figcaption>tubes</figcaption></figure><figure><img src="${d.img2}" alt="${esc(d.label)}, lamination version" loading="lazy"><figcaption>lamination</figcaption></figure></span>`
+        : `<span class="ph"><img src="${d.img}" alt="${esc(d.label)}" loading="lazy"></span>`}
+      <span class="cap"><span class="mark"></span><span class="nm">${esc(d.label)}${d.lam ? "<small>lamination only, in the price</small>" : ""}</span><span class="price">${money(d.p)}</span></span></button>`).join("")}</div>`).join("")}
+  <p class="note">Custom ${c.one} from your photo or idea: <b>from ${money(c.customFrom)}</b> · exclusive rights: ask in the chat.</p>`;
+}
+
+function viewAssembly() {
+  const c = cat();
+  let h = `<h1>${c.name} · assembly</h1><p class="sub">${esc(S.design.label)} · how the pieces go together</p>`;
+  if (S.design.lam) h += `<p class="note">${esc(S.design.label)} comes laminated only, so standard lamination is already in its price.</p>`;
+  const pickOpt = allOpts(c).find((x) => x.id === S.pick);
+  for (const g of groupsFor(c)) {
+    h += `<h2>${g.head}</h2>`;
+    for (const o of g.options) {
+      const isAdd = o.kind === "add", isAlt = o.kind === "alt";
+      const reason = why(o);
+      const on = isAdd ? S.adds.includes(o.id) && !reason : isAlt ? altValue(g) === o.id : S.pick === o.id;
+      const dis = (isAdd || isAlt) && !!reason;
+      const a = addOf(o);
+      // walls split: the pictures follow the assembly picked above
+      const imgs = o.imgsBy ? (o.imgsBy[S.pick] || []) : o.imgs;
+      const picFor = o.imgsBy && pickOpt ? `<span class="picfor">Pictures: split slats with ${esc(pickOpt.plain.replace("Spine · ", "spine, ").toLowerCase())}</span>` : "";
+      h += `<button class="opt ${on ? "on" : ""}" type="button" data-opt="${o.id}" data-kind="${o.kind}" ${isAlt ? `data-group="${g.alt}"` : ""} ${dis ? "disabled" : ""} aria-pressed="${on}">
+        <span class="oh"><span class="mark ${isAdd ? "box" : ""}"></span><b>${o.name}</b><em class="${a === 0 ? "free" : ""}">${plus(a)}</em></span>
+        <p>${o.text}</p>${o.ticks.length ? `<ul class="ticks">${o.ticks.map((t) => `<li>${t}</li>`).join("")}</ul>` : ""}
+        ${dis ? `<span class="why">${reason}</span>` : ""}${picFor}
+        ${imgs.map((src) => `<img src="${src}" alt="${esc(o.plain)} assembly" loading="lazy">`).join("")}</button>`;
+    }
+  }
+  if (c.width) {
+    h += `<h2>Your wall width</h2><div class="chips">${DATA.width.map((w) => `<button class="chip ${S.width === w.id ? "on" : ""}" type="button" data-width="${w.id}">
+      <span class="mark"></span>${w.label}<b>${plus(w.add)}</b></button>`).join("")}</div>`;
+  }
+  if (c.size) {
+    const cur = sizeOf(c);
+    h += `<h2>${c.size.head}</h2><div class="chips">${c.size.opts.map((w) => `<button class="chip ${cur.id === w.id ? "on" : ""}" type="button" data-size="${w.id}">
+      <span class="mark"></span>${w.label}<b>${plus(w.add)}</b></button>`).join("")}</div>`;
+  }
+  for (const n of c.notes) {
+    if (c.id === "chairs" && n.text.startsWith("Chairs 2L, 3")) continue;   // said above, for the design picked
+    h += `<div class="note">${n.text}${n.img ? `<img src="${n.img}" alt="" loading="lazy">` : ""}</div>`;
+  }
+  return h;
+}
+
+const FIELDS = [
+  ["size", "Size", "Width × height for walls, wall decorations and shelves, or the size you want for furniture.", "e.g. 4.5 m × 2.6 m"],
+  ["ply", "Plywood thickness", DATA.calipers, "e.g. 18 mm"],
+  ["sheet", "Sheet size", "The plywood sheets you can buy.", "e.g. 244 × 122 cm"],
+  ["bit", "Router bit diameter", "The pieces are adjusted to it.", "e.g. 6 mm"],
+  ["screw"],   // filled by fieldsNow()
+  ["clear", "Fit clearance <small>optional</small>", "How loose the joints are. 0.1 mm unless you want another.", "0.1 mm"],
+  ["notes", "Anything else <small>optional</small>", "Depth, a country for shipping the files, questions.", "If you don't give a depth, I'll use the shortest one that keeps it strong."],
+];
+function fieldsNow() {
+  const sc = screwInfo();
+  return FIELDS.flatMap((f) => (f[0] !== "screw" ? [f] : sc ? [["screw", "Screw diameter <small>optional</small>", sc.text, sc.ph]] : []));
+}
+function viewDetails() {
+  return `<h1>Your details</h1><p class="sub">So the files fit your shop. Leave a field empty if you don't know yet.</p>
+  ${fieldsNow().map(([id, l, p, ph]) => `<div class="field"><label for="f_${id}">${l}</label>${p ? `<p>${p}</p>` : ""}
+    ${id === "notes" ? `<textarea id="f_${id}" placeholder="${esc(ph)}">${esc(S.details[id] || "")}</textarea>`
+      : `<input id="f_${id}" placeholder="${esc(ph)}" value="${esc(S.details[id] || "")}">`}</div>`).join("")}`;
+}
+
+function lines() {
+  const c = cat(); const opts = allOpts(c);
+  const L = [[`${c.name} · ${S.design.label}`, money(S.design.p)]];
+  const p = opts.find((o) => o.id === S.pick); if (p) L.push([`Assembly: ${p.plain}`, plus(addOf(p))]);
+  for (const a of S.adds) { const o = opts.find((x) => x.id === a); if (o && addAllowed(o)) L.push([o.plain, plus(addOf(o))]); }
+  for (const g of groupsFor(c)) if (g.alt) { const o = g.options.find((x) => x.id === altValue(g)); if (o) L.push([`${g.altLabel}: ${o.plain.toLowerCase()}`, plus(addOf(o))]); }
+  if (c.width) { const w = DATA.width.find((x) => x.id === S.width); L.push([`Width: ${w.label.toLowerCase()}`, plus(w.add)]); }
+  if (c.size) { const z = sizeOf(c); L.push([`Size: ${z.label.toLowerCase()}`, plus(z.add)]); }
+  return L;
+}
+function message() {
+  const d = S.details, out = ["Hi! I'd like to order:"];
+  for (const [a, b] of lines()) out.push(`• ${a} (${b})`);
+  out.push(`Total: ${money(total())}`, "");
+  const f = (k, label) => { if ((d[k] || "").trim()) out.push(`${label}: ${d[k].trim()}`); };
+  f("size", "Size"); f("ply", "Plywood"); f("sheet", "Sheets"); f("bit", "Router bit");
+  const sc = screwInfo(); if (sc) out.push(`Screws: ${(d.screw || "").trim() || sc.dflt}`);
+  out.push(`Clearance: ${(d.clear || "").trim() || "0.1 mm"}`); f("notes", "Notes");
+  return out.join("\n");
+}
+function viewSend() {
+  const msg = message();
+  const url = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg);
+  return `<h1>Your order</h1><p class="sub">Check it, then send it on WhatsApp. I confirm the total and we start.</p>
+  <div class="rec">${lines().map(([a, b]) => `<div class="rl"><span>${esc(a)}</span><span>${b}</span></div>`).join("")}
+    <div class="rt"><span>Total</span><b>${money(total())}</b></div></div>
+  <div class="chat"><div class="bubble" id="msg">${esc(msg)}</div></div>
+  <a class="send" href="${url}" target="_blank" rel="noopener">Send on WhatsApp</a>
+  <button class="ghost" type="button" id="copy">Copy the message</button>
+  <p class="small" id="copied">If WhatsApp doesn't open, copy the message and paste it in our chat.</p>`;
+}
+
+function wire() {
+  document.querySelectorAll("[data-cat]").forEach((b) => b.onclick = () => {
+    if (S.cat !== b.dataset.cat) { S.cat = b.dataset.cat; S.design = null; S.pick = null; S.adds = []; S.alt = {}; S.width = "w5"; S.size = null; }
+    S.step = 1; render(); window.scrollTo(0, 0);
+  });
+  document.querySelectorAll("[data-design]").forEach((b) => b.onclick = () => {
+    const c = cat(); S.design = c.designs.find((d) => String(d.n) === b.dataset.design);
+    const opts = allOpts(c);
+    if (!opts.some((o) => o.id === S.pick && o.kind === "pick")) S.pick = (opts.find((o) => o.kind === "pick") || {}).id || null;
+    // a design drawn with gaps (table 2) starts on "with gaps", the others on the first choice
+    for (const g of groupsFor(c)) if (g.alt) S.alt[g.alt] = (c.gapsDefault || []).includes(S.design.n) ? "gaps" : g.options[0].id;
+    normalize();
+    render();
+  });
+  document.querySelectorAll("[data-opt]").forEach((b) => b.onclick = () => {
+    if (b.disabled) return;
+    const id = b.dataset.opt;
+    if (b.dataset.kind === "add") S.adds = S.adds.includes(id) ? S.adds.filter((x) => x !== id) : [...S.adds, id];
+    else if (b.dataset.kind === "alt") S.alt[b.dataset.group] = id;
+    else { S.pick = id; normalize(); }
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+  });
+  document.querySelectorAll("[data-width]").forEach((b) => b.onclick = () => { S.width = b.dataset.width; const y = window.scrollY; render(); window.scrollTo(0, y); });
+  document.querySelectorAll("[data-size]").forEach((b) => b.onclick = () => { S.size = b.dataset.size; const y = window.scrollY; render(); window.scrollTo(0, y); });
+  FIELDS.forEach(([id]) => { const el = $("f_" + id); if (el) el.oninput = () => { S.details[id] = el.value; }; });
+  const cp = $("copy");
+  if (cp) cp.onclick = () => {
+    const txt = message();
+    const done = () => { $("copied").textContent = "Copied. Paste it in our WhatsApp chat."; };
+    const fallback = () => { const r = document.createRange(); r.selectNodeContents($("msg")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $("copied").textContent = "Selected: copy it with your phone's Copy."; };
+    try { navigator.clipboard.writeText(txt).then(done, fallback); } catch (e) { fallback(); }
+  };
+}
+$("back").onclick = () => { if (S.step > 0) { S.step--; render(); window.scrollTo(0, 0); } };
+$("next").onclick = () => { if (canNext() && S.step < 4) { S.step++; render(); window.scrollTo(0, 0); } };
+render();
+</script>
+
+</body></html>
